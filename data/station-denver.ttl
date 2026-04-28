@@ -1,0 +1,20 @@
+@prefix meteo:   <http://localhost:3000/vocab#> .
+@prefix cdt:     <https://w3id.org/cdt/> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix schema:  <https://schema.org/> .
+@prefix wgs84:   <http://www.w3.org/2003/01/geo/wgs84_pos#> .
+
+# Denver is at ~1600 m altitude, so atmospheric pressure is lower than sea level.
+# Units used: Fahrenheit, miles per hour, inches, psi — all standard US customary.
+
+<http://localhost:3000/station/denver>
+    rdf:type              meteo:WeatherStation ;
+    schema:name           "NOAA Weather Station Denver" ;
+    meteo:country         "United States" ;
+    wgs84:lat             "39.7392"^^xsd:decimal ;
+    wgs84:long            "-104.9903"^^xsd:decimal ;
+    meteo:temperature     "75.2 [degF]"^^cdt:ucum ;
+    meteo:windSpeed       "19 [mi_i]/h"^^cdt:ucum ;
+    meteo:precipitation   "0.13 [in_i]"^^cdt:ucum ;
+    meteo:pressure        "12.18 [psi]"^^cdt:ucum .

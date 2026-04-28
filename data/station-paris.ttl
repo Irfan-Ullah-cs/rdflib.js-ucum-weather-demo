@@ -1,0 +1,17 @@
+@prefix meteo:   <http://localhost:3000/vocab#> .
+@prefix cdt:     <https://w3id.org/cdt/> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix schema:  <https://schema.org/> .
+@prefix wgs84:   <http://www.w3.org/2003/01/geo/wgs84_pos#> .
+
+<http://localhost:3000/station/paris>
+    rdf:type              meteo:WeatherStation ;
+    schema:name           "Station Météo Paris-Montsouris" ;
+    meteo:country         "France" ;
+    wgs84:lat             "48.8214"^^xsd:decimal ;
+    wgs84:long            "2.3378"^^xsd:decimal ;
+    meteo:temperature     "12.5 Cel"^^cdt:ucum ;
+    meteo:windSpeed       "25 m/s"^^cdt:ucum ;
+    meteo:precipitation   "3.2 mm"^^cdt:ucum ;
+    meteo:pressure        "1013.25 hPa"^^cdt:ucum .

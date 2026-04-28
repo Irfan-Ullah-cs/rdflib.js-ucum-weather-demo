@@ -1,0 +1,20 @@
+@prefix meteo:   <http://localhost:3000/vocab#> .
+@prefix cdt:     <https://w3id.org/cdt/> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix schema:  <https://schema.org/> .
+@prefix wgs84:   <http://www.w3.org/2003/01/geo/wgs84_pos#> .
+
+# The UK Met Office publishes temperature in Celsius and pressure in hPa,
+# but wind speed historically in mph — a mix of metric and imperial.
+
+<http://localhost:3000/station/london>
+    rdf:type              meteo:WeatherStation ;
+    schema:name           "Met Office London Heathrow" ;
+    meteo:country         "United Kingdom" ;
+    wgs84:lat             "51.4775"^^xsd:decimal ;
+    wgs84:long            "-0.4614"^^xsd:decimal ;
+    meteo:temperature     "9.8 Cel"^^cdt:ucum ;
+    meteo:windSpeed       "22 km/h"^^cdt:ucum ;
+    meteo:precipitation   "5.1 mm"^^cdt:ucum ;
+    meteo:pressure        "1008.0 hPa"^^cdt:ucum .
