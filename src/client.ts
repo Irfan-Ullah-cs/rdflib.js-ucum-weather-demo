@@ -4,12 +4,7 @@ import * as path from 'path'
 import * as rdflib from 'rdflib'
 import {
   createCdtStore,
-  cdtValueIn,
-  cdtCompare,
-  cdtCommensurable,
-  cdtConvert,
-  cdtAdd,
-  cdtDivide,
+  UCUMOperations,
   CDT_IRIS,
 } from 'rdflib.js-ucum'
 import {
@@ -72,6 +67,8 @@ async function main(): Promise<void> {
   const store   = createCdtStore(rdflib)
   // Fetcher tracks which URLs it has loaded; calling load() twice on the same URL is safe
   const fetcher = new (rdflib as any).Fetcher(store)
+  // UCUMOperations wraps all CDT functions — one instance, rdflib passed once
+  const ops     = new UCUMOperations(rdflib)
 
   const RDF    = rdflib.Namespace(RDF_NS)
   const XSD    = rdflib.Namespace(XSD_NS)
@@ -110,13 +107,13 @@ async function main(): Promise<void> {
     console.log()
   }
 
-  // cdtValueIn converts without creating a new RDF node, useful just for display
+  // ops.getValue converts without creating a new RDF node, useful just for display
   console.log('temperatures in Celsius:\n')
   for (const r of records) {
-    const c = cdtValueIn(r.tempLit, 'Cel')
+    const c = ops.getValue(r.tempLit, 'Cel')
     console.log(`  ${r.name.padEnd(42)} ${c?.toFixed(2).padStart(6)} °C  (${r.tempLit.value})`)
   }
-  const sorted = [...records].sort((a, b) => cdtCompare(a.tempLit, b.tempLit))
+  const sorted = [...records].sort((a, b) => ops.compare(a.tempLit, b.tempLit))
   console.log(`\n  hottest: ${sorted[sorted.length - 1].name}`)
   console.log(`  coldest: ${sorted[0].name}\n`)
 
@@ -129,7 +126,7 @@ async function main(): Promise<void> {
   if (windMatches.length > 0) {
     for (const st of windMatches) {
       const name  = store.anyValue(st.subject, SCHEMA('name'))
-      const inKmh = cdtValueIn(st.object, 'km/h')
+      const inKmh = ops.getValue(st.object, 'km/h')
       console.log(`  ${name}  stored "${st.object.value}", equals ${inKmh?.toFixed(2)} km/h`)
     }
   } else {
@@ -142,11 +139,11 @@ async function main(): Promise<void> {
   const denver = records.find(r => r.country === 'United States')!
   const london = records.find(r => r.country === 'United Kingdom')!
   const checks: [string, boolean][] = [
-    ['Paris wind (m/s) vs Denver wind ([mi_i]/h)',      cdtCommensurable(paris.windLit,   denver.windLit)],
-    ['Paris temp (Cel) vs Denver temp ([degF])',         cdtCommensurable(paris.tempLit,   denver.tempLit)],
-    ['London temp (Cel) vs London precip (mm)',          cdtCommensurable(london.tempLit,  london.precipLit)],
-    ['Paris precip (mm) vs Denver precip ([in_i])',     cdtCommensurable(paris.precipLit, denver.precipLit)],
-    ['Paris pressure (hPa) vs Denver pressure ([psi])', cdtCommensurable(paris.pressureLit, denver.pressureLit)],
+    ['Paris wind (m/s) vs Denver wind ([mi_i]/h)',      ops.sameDimension(paris.windLit,   denver.windLit)],
+    ['Paris temp (Cel) vs Denver temp ([degF])',         ops.sameDimension(paris.tempLit,   denver.tempLit)],
+    ['London temp (Cel) vs London precip (mm)',          ops.sameDimension(london.tempLit,  london.precipLit)],
+    ['Paris precip (mm) vs Denver precip ([in_i])',     ops.sameDimension(paris.precipLit, denver.precipLit)],
+    ['Paris pressure (hPa) vs Denver pressure ([psi])', ops.sameDimension(paris.pressureLit, denver.pressureLit)],
   ]
   for (const [label, result] of checks) {
     console.log(`  ${result ? '✓' : '✗'}  ${label}`)
@@ -177,7 +174,7 @@ async function main(): Promise<void> {
   console.log(`  store now has ${store.length} quads — ${allRecords.length} stations\n`)
 
   // show all stations including Islamabad in common units for easy comparison
-  // cdtValueIn converts at display time — stored values are untouched
+  // ops.getValue converts at display time — stored values are untouched
   console.log('all stations normalised (°C / km/h / mm / hPa):\n')
   console.log(
     '  ' +
@@ -189,10 +186,10 @@ async function main(): Promise<void> {
   )
   console.log('  ' + '-'.repeat(100))
   for (const r of allRecords) {
-    const temp     = cdtValueIn(r.tempLit,     'Cel')
-    const wind     = cdtValueIn(r.windLit,     'km/h')
-    const precip   = cdtValueIn(r.precipLit,   'mm')
-    const pressure = cdtValueIn(r.pressureLit, 'hPa')
+    const temp     = ops.getValue(r.tempLit,     'Cel')
+    const wind     = ops.getValue(r.windLit,     'km/h')
+    const precip   = ops.getValue(r.precipLit,   'mm')
+    const pressure = ops.getValue(r.pressureLit, 'hPa')
     console.log(
       '  ' +
       r.name.padEnd(46) +
@@ -204,14 +201,14 @@ async function main(): Promise<void> {
   }
   console.log()
 
-  // cdtConvert returns a new CDT Literal in the target unit
+  // ops.convert returns a new CDT Literal in the target unit
   // we store it under a separate predicate alongside the native reading
   console.log('SI normalisation (inserting *SI predicates):\n')
   for (const r of allRecords) {
-    const tempSI   = cdtConvert(rdflib, r.tempLit,     SI_UNITS.temperature)
-    const windSI   = cdtConvert(rdflib, r.windLit,     SI_UNITS.windSpeed)
-    const precipSI = cdtConvert(rdflib, r.precipLit,   SI_UNITS.precipitation)
-    const pressSI  = cdtConvert(rdflib, r.pressureLit, SI_UNITS.pressure)
+    const tempSI   = ops.convert(r.tempLit,     SI_UNITS.temperature)
+    const windSI   = ops.convert(r.windLit,     SI_UNITS.windSpeed)
+    const precipSI = ops.convert(r.precipLit,   SI_UNITS.precipitation)
+    const pressSI  = ops.convert(r.pressureLit, SI_UNITS.pressure)
 
     if (tempSI)   store.add(r.node, METEO(METEO_TERMS.temperatureSI),   tempSI,   COMPUTED_GRAPH)
     if (windSI)   store.add(r.node, METEO(METEO_TERMS.windSpeedSI),     windSI,   COMPUTED_GRAPH)
@@ -226,18 +223,18 @@ async function main(): Promise<void> {
     console.log()
   }
 
-  // cdtAdd converts b to a's unit before summing, so mixing Fahrenheit and Celsius is fine
+  // ops.add converts b to a's unit before summing, so mixing Fahrenheit and Celsius is fine
   // the result stays in the first operand's unit (Celsius) throughout the chain
   console.log('average temperature across all stations:\n')
 
   let sumLit: any = allRecords[0].tempLit
   for (let i = 1; i < allRecords.length; i++) {
-    sumLit = cdtAdd(rdflib, sumLit, allRecords[i].tempLit)
-    if (!sumLit) throw new Error(`cdtAdd failed at index ${i}`)
+    sumLit = ops.add(sumLit, allRecords[i].tempLit)
+    if (!sumLit) throw new Error(`ops.add failed at index ${i}`)
   }
   const divisor = rdflib.literal(String(allRecords.length), XSD('integer'))
-  const avgLit  = cdtDivide(rdflib, sumLit, divisor)
-  if (!avgLit) throw new Error('cdtDivide failed')
+  const avgLit  = ops.divide(sumLit, divisor)
+  if (!avgLit) throw new Error('ops.divide failed')
 
   console.log(`  stations : ${allRecords.map(r => r.country).join(', ')}`)
   console.log(`  sum      : ${sumLit.value}`)
